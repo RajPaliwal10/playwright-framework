@@ -5,7 +5,6 @@ Test automation framework built with **Playwright for Java and TestNG**. It test
 - **UI:** [Pattern Shop](https://github.com/niranjankagri/pattern-shop-demo-app), my own demo shop (run from its Docker image): login, product list, sorting, product pages, cart and a full checkout.
 - **API:** the [Restful Booker](https://restful-booker.herokuapp.com) API: auth and booking create, read, search, update, patch and delete, including error cases.
 - **Network:** blocking requests, watching every response, and mocking a server response in the browser.
-- **Interview scenarios:** common Playwright tasks (locator strategies, keyboard, tabs, saved login, JavaScript, dialogs, waiting for responses, broken images) and TestNG features (soft asserts, dependencies, retries, parameters…), each as a small working test, plus an [interview questions PDF](docs/interview-questions.pdf) whose answers link to this code.
 
 When a UI test fails, its **screenshot, video and Playwright trace** are kept and linked from a self-contained HTML report.
 
@@ -173,31 +172,3 @@ mvn exec:java -Dexec.args="show-trace target/artifacts/<file>-trace.zip"
 
 or drop the zip on [trace.playwright.dev](https://trace.playwright.dev).
 
-## Interview questions
-
-[`docs/interview-questions.pdf`](docs/interview-questions.pdf): Playwright for Java + TestNG interview questions with answers. Every answer has an explanation, a short example and an **In the framework** link to the file in this repository that does it (or why it is not used), and the PDF ends with a reference table and links to the official documentation.
-
-## CI
-
-`.github/workflows/tests.yml` runs on every push and pull request: one job each for Chromium, Firefox and WebKit. Each job installs its browser with the Linux libraries it needs, runs the tests headless, and keeps the HTML report plus any failure screenshots, videos and traces as a downloadable artifact. The JUnit XML is kept as a separate artifact per browser (`junit-<browser>`), which [Automation Coverage & Quality Intelligence](https://github.com/niranjankagri/automation-coverage-quality-intelligence) collects.
-
-CI also runs every Wednesday at 22:30 UTC without a code change, so a broken dependency or a change outside the repository shows up within a week. Dependabot proposes dependency and GitHub Actions updates once a month (minor and patch updates grouped, major versions as separate pull requests).
-
-`main` is protected by a ruleset: every change goes through a pull request, and the CI jobs above must pass before it is merged.
-
-## Adding a test
-
-1. Add or extend a page object in `pages` (extend `ShopPage` for pages after login), declare its locators as annotated fields (`@TestId`, `@Role`, …), add a `waitUntilLoaded()` with an element unique to the page, and log each user action with `Steps.log`.
-2. Write the test in `tests/ui`, extending `UiTest`, and check with Playwright's `assertThat`, which waits by itself.
-3. For an API test, extend `ApiTest`, add the endpoint to `BookingApi` (or a new `*Api` class), and create test data with `givenBooking(...)` so it is cleaned up.
-4. Give the test a `description` and a group.
-
-## License
-
-[MIT](LICENSE)
-
-### Repeated TestNG checks in collected reports
-
-`invocationCount=2` intentionally runs `tc212_healthCheckAnswersEveryTime` twice. Older Surefire reports used the same JUnit class/name identity for both; current reports may already distinguish them with `[0]` and `[1]`. CI preserves existing unique identities in a separate `target/collection-junit` copy. Only the older ambiguous pair is renamed to `[invocation 1 of 2]` and `[invocation 2 of 2]`; outcomes, failures, durations and totals are unchanged, and original Surefire reports remain untouched. Unexpected duplicates or invocation counts fail preparation. Historical artifacts retain their original identities and may remain marked incomplete in Quality Intelligence.
-
-CI bounds each browser dependency installation to ten minutes and the whole browser job to 25 minutes. The system dependency step uses the official Ubuntu archive rather than a potentially slow Azure mirror; package signature verification remains enabled.
